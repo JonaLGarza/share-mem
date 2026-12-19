@@ -94,19 +94,32 @@ class MemoryTests(unittest.TestCase):
         sync.pull(reader, config("bob"))
         self.assertFalse((reader / "team/alice/demo.md").exists())
 
-    def test_classic_claude_and_legacy_install_interoperate(self):
+    def test_classic_claude_and_default_install_interoperate(self):
         classic = self.root / "memory"
         classic.mkdir()
         (classic / "tip.md").write_text("Old note")
         sync.push(classic, config("alice"))
-        reader = self.project("gemini", "share-mem")
+        subprocess.run([sys.executable, str(SCRIPTS / "install.py"), "--agents", "gemini"],
+                       cwd=self.root, capture_output=True, check=True)
+        reader = self.root / ".share-mem/memory"
         sync.pull(reader, config("bob"))
         self.assertEqual((reader / "team/alice/tip.md").read_text(), "Old note")
         (reader / "new.md").write_text("New note")
         sync.push(reader, config("bob"))
         sync.pull(classic, config("alice"))
         self.assertEqual((classic / "team/bob/new.md").read_text(), "New note")
-        self.assertNotIn("share-mem/bob/tip", self.space.writes)
+        self.assertEqual(self.space.writes, [
+            "share-mem/alice", "share-mem/alice/tip", "share-mem/bob", "share-mem/bob/new"
+        ])
+
+    def test_legacy_flag_matches_default_and_project_requires_a_valid_id(self):
+        cmd = [sys.executable, str(SCRIPTS / "install.py")]
+        for flags in ([], ["--legacy"]):
+            subprocess.run(cmd + flags, cwd=self.root, capture_output=True, check=True)
+            self.assertEqual((self.root / ".share-mem/namespace").read_text().strip(), "share-mem")
+        for flags in (["--project", ""], ["--legacy", "--project", "demo"]):
+            result = subprocess.run(cmd + flags, cwd=self.root, capture_output=True)
+            self.assertEqual(result.returncode, 2)
 
     def test_secret_aborts_entire_push_before_network(self):
         mem = self.project("test")

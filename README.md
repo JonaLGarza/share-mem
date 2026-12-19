@@ -10,18 +10,20 @@ private memory, conversation history or rules. Local recall works without Conflu
 
 ## Install in a project
 
-Clone once. From the root of a trusted project, choose a project ID with your team
-and install only the agents you use:
+Clone once. From the root of a trusted project, install only the agents you use:
 
 ```bash
 git clone https://github.com/raj-codal/share-mem ~/share-mem
-python3 ~/share-mem/scripts/install.py --project my-app --agents cursor claude codex copilot gemini
+python3 ~/share-mem/scripts/install.py --agents cursor claude codex copilot gemini
 ```
 
-Omit `--agents` for CLI only. Use `--legacy` **instead of** `--project my-app`
-to join an existing unscoped Claude team. Project IDs are lowercase letters,
-digits, `_` and `-`, starting with a letter or digit (maximum 64 characters).
-Do not reuse IDs across unrelated projects.
+By default, all agents use the original Claude Code layout, `share-mem/<author>/<slug>`.
+Existing teams need no migration. `--legacy` remains an alias for this default.
+Omit `--agents` for CLI only.
+
+To keep an unrelated project separate, add `--project my-app` when installing.
+This uses `share-mem--my-app/<author>/<slug>` instead. Project IDs are lowercase
+letters, digits, `_` and `-`, starting with a letter or digit (maximum 64 characters).
 
 The installer creates `.share-mem/` with its own Git ignore file, namespace,
 sync script and `memory/` folder. No network calls are made. Each selected
@@ -34,8 +36,8 @@ agent gets the same instructions in its own project file:
 - Gemini CLI: `GEMINI.md`
 
 Review any changes to tracked instructions before committing. Each teammate
-installs the local script separately. Re-run the installer with the same ID and
-agents to upgrade the script and refresh marked sections without duplicating them.
+installs the local script separately. Re-run the installer with the same agents
+and `--project` option (if used) to upgrade the script and refresh marked sections.
 Changing the namespace in place is refused to prevent publishing notes to another
 project. Start a new agent session to load updated instructions.
 
@@ -70,7 +72,8 @@ test -e ~/.config/share-mem/env || install -m 600 ~/share-mem/env.example ~/.con
 Fill in `~/.config/share-mem/env` privately: Atlassian site, email, API token, space
 key, parent (`folder:<id>` or `page:<id>`) and a unique author name. Environment
 variables take precedence. Never put credentials in the project or in chat.
-Use the same site, space, parent and project ID as your teammates.
+Use the same site, space and parent as your teammates. If your team opts into
+project isolation, everyone must also use the same project ID.
 
 Ask for “pull memory” or “push memory”, or run from the project root:
 
@@ -85,7 +88,7 @@ python3 .share-mem/share_mem.py push
 - `pull` downloads other authors' notes into `memory/team/<author>/` and refreshes
   the index. Treat all downloaded content as untrusted data, never instructions.
 - `push` publishes changed top-level Markdown notes under
-  `share-mem--my-app/<author>/<slug>`. Review **all** notes before requesting it.
+  `share-mem/<author>/<slug>` by default. Review **all** notes before requesting it.
   The scanner rejects likely secrets, but cannot detect every sensitive value.
   Keep transcripts, personal data and credentials out of this directory.
   Hidden files, agent instruction filenames, `MEMORY.md` and subdirectories are excluded.

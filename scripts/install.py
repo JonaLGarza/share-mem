@@ -101,15 +101,17 @@ def install(root, title, agents, cursor_rule=None):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    group = parser.add_mutually_exclusive_group(required=True)
-    group.add_argument("--project", help="shared lowercase project ID, e.g. my-app")
-    group.add_argument("--legacy", action="store_true", help="join the original unscoped Claude pages")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--project", help="opt into a separate namespace, e.g. my-app")
+    group.add_argument("--legacy", action="store_true", help="use the original shared pages (default)")
     parser.add_argument("--agents", nargs="+", choices=AGENTS, default=[], help="omit for CLI only")
     parser.add_argument("--cursor-rule", help="custom rule filename, e.g. 06-share-mem.mdc")
     args = parser.parse_args()
-    if not args.legacy and not re.fullmatch(PROJECT_PATTERN, args.project):
-        parser.error("project ID must match " + PROJECT_PATTERN)
-    title = ROOT_TITLE if args.legacy else f"{ROOT_TITLE}--{args.project}"
+    title = ROOT_TITLE
+    if args.project is not None:
+        if not re.fullmatch(PROJECT_PATTERN, args.project):
+            parser.error("project ID must match " + PROJECT_PATTERN)
+        title = f"{ROOT_TITLE}--{args.project}"
     install(Path.cwd(), title, args.agents, args.cursor_rule)
 
 
